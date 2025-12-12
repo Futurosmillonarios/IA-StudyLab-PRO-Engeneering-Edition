@@ -1,8 +1,8 @@
 import { GoogleGenAI, SchemaType } from "@google/genai";
 import { EngineeringBranch, MathLevel, DepthLevel, StudyMaterialType, GeneratedContent } from "../types";
 
-// Initialize Gemini Client
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+// Initialize Gemini Client lazily inside the function to avoid top-level crashes
+// if process.env is undefined during module evaluation.
 
 const buildSystemPrompt = (branch: EngineeringBranch) => {
   return `You are IA StudyLab PRO, an expert engineering tutor specializing in ${branch}. 
@@ -59,6 +59,9 @@ export const generateStudyMaterial = async (
 ): Promise<GeneratedContent> => {
 
   try {
+    // Initialize client here. This assumes the environment has substituted process.env.API_KEY
+    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+
     const response = await ai.models.generateContent({
       model: 'gemini-2.5-flash',
       config: {
