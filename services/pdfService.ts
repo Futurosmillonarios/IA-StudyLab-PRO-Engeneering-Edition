@@ -33,19 +33,24 @@ export const extractTextFromPDF = async (file: File): Promise<{ text: string; pa
           const page = await pdf.getPage(i);
           const textContent = await page.getTextContent();
           
-          // Basic layout preservation logic
+          // Improved text extraction ensuring spaces between items
           const pageText = textContent.items
             // @ts-ignore
             .map((item) => item.str)
             .join(" ");
           
+          // Add page markers but keep them subtle
           fullText += `--- Page ${i} ---\n${pageText}\n\n`;
         }
 
-        // Basic Cleanup
+        // Advanced Cleanup for Engineering Docs
         const cleanText = fullText
-          .replace(/\n\s*\n/g, '\n') // Remove excessive newlines
-          .replace(/\s+/g, ' ')      // Normalize spaces
+          // Fix common PDF extraction artifact: broken words across lines (e.g. "engine- ering")
+          .replace(/(\w)-\s*\n(\w)/g, '$1$2') 
+          // Collapse multiple newlines into max two
+          .replace(/\n\s*\n\s*\n/g, '\n\n') 
+          // Collapse multiple spaces
+          .replace(/[ \t]+/g, ' ') 
           .trim();
 
         resolve({ text: cleanText, pageCount });

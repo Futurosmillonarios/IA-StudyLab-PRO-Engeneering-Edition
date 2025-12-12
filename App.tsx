@@ -5,7 +5,7 @@ import { generateStudyMaterial } from './services/geminiService';
 import { FileUpload } from './components/FileUpload';
 import { Controls } from './components/Controls';
 import { ResultsView } from './components/ResultsView';
-import { Atom, Zap } from 'lucide-react';
+import { Atom, Zap, RefreshCw } from 'lucide-react';
 
 const App: React.FC = () => {
   // --- State ---
@@ -77,13 +77,22 @@ const App: React.FC = () => {
     }
   };
 
+  const handleReset = () => {
+    if (window.confirm("Are you sure you want to start over? This will clear current results.")) {
+      setExtractedText("");
+      setFileName(null);
+      setPageCount(0);
+      setGeneratedContent(null);
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-sans">
+    <div className="min-h-screen bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-sans selection:bg-blue-200 dark:selection:bg-blue-900">
       {/* Header */}
-      <header className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 sticky top-0 z-50">
+      <header className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 sticky top-0 z-50 shadow-sm backdrop-blur-md bg-opacity-90">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white">
+          <div className="flex items-center gap-2 cursor-pointer" onClick={() => window.location.reload()}>
+            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white shadow-blue-500/20 shadow-lg">
               <Atom className="w-5 h-5" />
             </div>
             <h1 className="text-xl font-bold tracking-tight">
@@ -91,9 +100,18 @@ const App: React.FC = () => {
             </h1>
           </div>
           <div className="flex items-center gap-4 text-sm font-medium text-slate-500">
-            <span className="hidden md:flex items-center gap-1"><Zap className="w-4 h-4 text-amber-500" /> Instant PDF Analysis</span>
+            {generatedContent && (
+               <button 
+                 onClick={handleReset}
+                 className="flex items-center gap-2 text-slate-600 hover:text-red-500 transition-colors mr-2"
+                 title="Start Over"
+               >
+                 <RefreshCw className="w-4 h-4" />
+                 <span className="hidden md:inline">Reset</span>
+               </button>
+            )}
             <div className="h-4 w-px bg-slate-300 dark:bg-slate-600"></div>
-            <span>v2.0</span>
+            <span className="hidden md:flex items-center gap-1 text-slate-400"><Zap className="w-3 h-3" /> v2.1.0</span>
           </div>
         </div>
       </header>
@@ -102,17 +120,21 @@ const App: React.FC = () => {
       <main className="container mx-auto px-4 py-8 max-w-5xl">
         
         {/* Intro */}
-        <div className="text-center mb-10">
-          <h2 className="text-3xl md:text-4xl font-extrabold mb-4 text-slate-800 dark:text-white">
-            Turn Chaos into <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-500">Structured Knowledge</span>
-          </h2>
-          <p className="text-slate-600 dark:text-slate-400 max-w-2xl mx-auto text-lg">
-            Import your engineering PDFs, lecture notes, or slides. We'll generate exam problems, formulas, and flashcards instantly using Gemini 2.5.
-          </p>
-        </div>
+        {!generatedContent && (
+          <div className="text-center mb-12 animate-fade-in-up">
+            <h2 className="text-3xl md:text-5xl font-extrabold mb-6 text-slate-800 dark:text-white leading-tight">
+              Turn Chaos into <br/>
+              <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-500">Structured Knowledge</span>
+            </h2>
+            <p className="text-slate-600 dark:text-slate-400 max-w-2xl mx-auto text-lg leading-relaxed">
+              The ultimate AI study companion for engineering students. <br className="hidden md:block" />
+              Upload your PDF lecture notes and instantly get summaries, quizzes, and formulas.
+            </p>
+          </div>
+        )}
 
         {/* Step 1: Upload */}
-        <section>
+        <section className={generatedContent ? "hidden" : "block animate-fade-in-up"}>
           <FileUpload 
             extractPDF={handleExtractPDF}
             onFileLoaded={(txt, name, pages) => {
@@ -129,7 +151,7 @@ const App: React.FC = () => {
         </section>
 
         {/* Step 2 & 3: Configure & Generate */}
-        <section>
+        <section className={generatedContent ? "hidden" : "block animate-fade-in-up delay-100"}>
            <Controls 
              branch={branch}
              setBranch={setBranch}
@@ -148,15 +170,21 @@ const App: React.FC = () => {
         {/* Step 4: Results */}
         {generatedContent && (
           <section className="mb-20">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-bold text-slate-800 dark:text-white">Generated Materials</h2>
+              <span className="text-sm text-slate-500 bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-full border border-slate-200 dark:border-slate-700">
+                Source: {fileName || "Manual Text"}
+              </span>
+            </div>
             <ResultsView content={generatedContent} />
           </section>
         )}
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-8 text-center text-slate-500 text-sm">
+      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-8 text-center text-slate-500 text-sm mt-auto">
         <p>© 2024 IA StudyLab PRO. Engineered for Engineers.</p>
-        <p className="mt-2 opacity-60">Powered by Google Gemini 2.5 Flash</p>
+        <p className="mt-2 opacity-60 text-xs">Powered by Google Gemini 2.5 Flash</p>
       </footer>
     </div>
   );
